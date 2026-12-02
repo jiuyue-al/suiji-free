@@ -1,0 +1,508 @@
+name: Build Free Edition
+
+# 免费版五端构建：从私有源码仓检出源码，以 VITE_SUIJI_EDITION=trial 构建，
+# 产物上传到本仓库 Actions Artifacts，可选择自动发布到本仓库 Release。
+# 用法：Actions → Build Free Edition → Run workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '免费版版本号（写入应用内版本与安装包文件名）'
+        type: string
+        default: '1.0.0'
+      tag:
+        description: 'Release 标签'
+        type: string
+        default: 'v1.0.0'
+      source_ref:
+        description: '私有源码仓的构建 ref（分支 / commit）'
+        type: string
+        default: 'main'
+      publish_release:
+        description: '构建完成后发布 GitHub Release'
+        type: boolean
+        default: true
+
+concurrency:
+  group: build-free-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+  VITE_SUIJI_EDITION: 'trial'
+  VITE_FEEDBACK_ENDPOINT: 'https://suiji-feedback.suiji-app.workers.dev'
+  FREE_VERSION: ${{ inputs.version }}
+
+jobs:
+  # ───────────────────────── Windows ─────────────────────────
+  windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SUIJI_SOURCE_REPO }}
+          token: ${{ secrets.SUIJI_SOURCE_TOKEN }}
+          ref: ${{ inputs.source_ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Apply free-edition version & artifact names
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.version = process.env.FREE_VERSION;
+            pkg.build = pkg.build || {};
+            for (const k of ["mac", "win", "linux", "nsis", "portable"]) {
+              const t = pkg.build[k];
+              if (t && t.artifactName) {
+                t.artifactName = t.artifactName.replace("suiji-${version}", "suiji-free-${version}");
+              }
+            }
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+            console.log("free edition version:", pkg.version);
+          '
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web + electron bundles (trial edition)
+        run: npm run build
+
+      - name: Package Windows installers
+        run: npx electron-builder --win --x64 --publish never
+
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Get-ChildItem release -Filter *.exe -Recurse |
+            Where-Object { $_.DirectoryName -notlike '*win-unpacked*' } |
+            ForEach-Object { Copy-Item $_.FullName out\ }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free-windows
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  # ───────────────────────── macOS ─────────────────────────
+  macos:
+    name: macOS (.dmg ${{ matrix.arch }})
+    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SUIJI_SOURCE_REPO }}
+          token: ${{ secrets.SUIJI_SOURCE_TOKEN }}
+          ref: ${{ inputs.source_ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Apply free-edition version & artifact names
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.version = process.env.FREE_VERSION;
+            pkg.build = pkg.build || {};
+            for (const k of ["mac", "win", "linux", "nsis", "portable"]) {
+              const t = pkg.build[k];
+              if (t && t.artifactName) {
+                t.artifactName = t.artifactName.replace("suiji-${version}", "suiji-free-${version}");
+              }
+            }
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web + electron bundles (trial edition)
+        run: npm run build
+
+      - name: Package DMG
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            echo "::group::electron-builder attempt $attempt"
+            if npx electron-builder --mac dmg --${{ matrix.arch }} --publish never; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            for vol in /Volumes/随记* ; do
+              [ -e "$vol" ] && hdiutil detach "$vol" -force || true
+            done
+            rm -f release/*.dmg || true
+            sleep 15
+          done
+          echo "DMG packaging failed after 3 attempts"
+          exit 1
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          find release -maxdepth 1 -name '*.dmg' -exec cp {} out/ \;
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free-macos-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  # ───────────────────────── Android ─────────────────────────
+  android:
+    name: Android (.apk)
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SUIJI_SOURCE_REPO }}
+          token: ${{ secrets.SUIJI_SOURCE_TOKEN }}
+          ref: ${{ inputs.source_ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Apply free-edition version & artifact names
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.version = process.env.FREE_VERSION;
+            pkg.build = pkg.build || {};
+            for (const k of ["mac", "win", "linux", "nsis", "portable"]) {
+              const t = pkg.build[k];
+              if (t && t.artifactName) {
+                t.artifactName = t.artifactName.replace("suiji-${version}", "suiji-free-${version}");
+              }
+            }
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web (trial edition)
+        run: |
+          npm run build:web
+          rm -rf dist/cd
+
+      - name: Add Android platform and sync version
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const parts = String(pkg.version || "1.0.0").split(".").map((n) => parseInt(n, 10) || 0);
+            const code = (parts[0] || 0) * 10000 + (parts[1] || 0) * 100 + (parts[2] || 0);
+            const gradlePath = "android/app/build.gradle";
+            let g = fs.readFileSync(gradlePath, "utf8");
+            g = g.replace(/versionCode\s+\d+/, "versionCode " + Math.max(1, code));
+            g = g.replace(/versionName\s+"[^"]+"/, "versionName \"" + pkg.version + "\"");
+            fs.writeFileSync(gradlePath, g);
+            console.log("Android version:", pkg.version, "code:", code);
+
+            const manifestPath = "android/app/src/main/AndroidManifest.xml";
+            if (fs.existsSync(manifestPath)) {
+              let m = fs.readFileSync(manifestPath, "utf8");
+              const perms = [
+                `<uses-permission android:name="android.permission.CAMERA" />`,
+                `<uses-permission android:name="android.permission.RECORD_AUDIO" />`,
+                `<uses-permission android:name="android.permission.READ_CALENDAR" />`,
+                `<uses-permission android:name="android.permission.WRITE_CALENDAR" />`,
+                `<uses-permission android:name="com.android.alarm.permission.SET_ALARM" />`,
+              ];
+              for (const p of perms) {
+                if (!m.includes(p)) {
+                  m = m.replace("<application", `    ${p}\n    <application`);
+                }
+              }
+              fs.writeFileSync(manifestPath, m);
+            }
+
+            const javaDir = "android/app/src/main/java/com/suiji/app";
+            const pluginsToInject = [
+              { src: "scripts/android-p2p-plugin/SuijiP2PHostPlugin.java", name: "SuijiP2PHostPlugin" },
+              { src: "scripts/android-p2p-plugin/SuijiSystemSchedulePlugin.java", name: "SuijiSystemSchedulePlugin" },
+            ];
+            if (fs.existsSync(javaDir)) {
+              const registered = [];
+              for (const p of pluginsToInject) {
+                if (fs.existsSync(p.src)) {
+                  fs.copyFileSync(p.src, javaDir + "/" + p.name + ".java");
+                  registered.push(p.name);
+                }
+              }
+              const mainActPath = javaDir + "/MainActivity.java";
+              if (registered.length > 0 && fs.existsSync(mainActPath)) {
+                let act = fs.readFileSync(mainActPath, "utf8");
+                if (!act.includes("import android.os.Bundle;")) {
+                  act = act.replace(
+                    "import com.getcapacitor.BridgeActivity;",
+                    "import android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;"
+                  );
+                }
+                const regLines = registered.map((n) => `        registerPlugin(${n}.class);`).join("\n");
+                if (act.includes("public class MainActivity extends BridgeActivity {}")) {
+                  act = act.replace(
+                    "public class MainActivity extends BridgeActivity {}",
+                    `public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n${regLines}\n        super.onCreate(savedInstanceState);\n    }\n}`
+                  );
+                }
+                fs.writeFileSync(mainActPath, act);
+              }
+            }
+          '
+
+      - name: Assemble debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            echo "::group::gradle assembleDebug attempt $attempt"
+            if ./gradlew assembleDebug --no-daemon; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            sleep 20
+          done
+          echo "assembleDebug failed after 3 attempts"
+          exit 1
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          APK=$(find android/app/build/outputs/apk -name '*.apk' | head -n 1)
+          cp "$APK" "out/suiji-free-${FREE_VERSION}-android.apk"
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free-android
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  # ───────────────────────── iOS ─────────────────────────
+  ios:
+    name: iOS (.ipa)
+    runs-on: macos-15-intel
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SUIJI_SOURCE_REPO }}
+          token: ${{ secrets.SUIJI_SOURCE_TOKEN }}
+          ref: ${{ inputs.source_ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Apply free-edition version
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.version = process.env.FREE_VERSION;
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web (trial edition)
+        run: |
+          npm run build:web
+          rm -rf dist/cd
+
+      - name: Add iOS platform and permissions
+        run: |
+          if [ ! -d ios ]; then npx cap add ios; fi
+          for attempt in 1 2 3; do
+            npx cap sync ios && break
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            rm -rf ~/.cocoapods/repos/trunk 2>/dev/null || true
+            sleep 8
+          done
+          PLIST="ios/App/App/Info.plist"
+          if [ -f "$PLIST" ]; then
+            /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription 随记需要使用相机进行拍照扫描文档与文字提取" "$PLIST" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 随记需要使用相机进行拍照扫描文档与文字提取" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Set :NSPhotoLibraryUsageDescription 随记需要访问相册以导入图片和保存扫描文档" "$PLIST" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 随记需要访问相册以导入图片和保存扫描文档" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 随记需要使用麦克风进行语音转文字速记" "$PLIST" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 随记需要使用麦克风进行语音转文字速记" "$PLIST"
+          fi
+
+      - name: Build unsigned IPA
+        run: |
+          set -e
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -archivePath build/App.xcarchive archive \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            | tail -n 30
+          mkdir -p build/Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build
+          zip -qry Suiji-unsigned.ipa Payload
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          cp ios/App/build/Suiji-unsigned.ipa "out/suiji-free-${FREE_VERSION}-ios-unsigned.ipa"
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free-ios
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  # ───────────────────────── Linux ─────────────────────────
+  linux:
+    name: Linux (.AppImage / .deb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SUIJI_SOURCE_REPO }}
+          token: ${{ secrets.SUIJI_SOURCE_TOKEN }}
+          ref: ${{ inputs.source_ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Apply free-edition version & artifact names
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.version = process.env.FREE_VERSION;
+            pkg.build = pkg.build || {};
+            for (const k of ["mac", "win", "linux", "nsis", "portable"]) {
+              const t = pkg.build[k];
+              if (t && t.artifactName) {
+                t.artifactName = t.artifactName.replace("suiji-${version}", "suiji-free-${version}");
+              }
+            }
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web + electron bundles (trial edition)
+        run: npm run build
+
+      - name: Package Linux targets
+        run: npx electron-builder --linux AppImage deb --x64 --publish never
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          find release -maxdepth 1 \( -name '*.AppImage' -o -name '*.deb' \) -exec cp {} out/ \;
+          chmod +x out/*.AppImage 2>/dev/null || true
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free-linux
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+
+  # ───────────────────────── Release ─────────────────────────
+  release:
+    name: Publish Release
+    needs: [windows, macos, android, ios, linux]
+    if: ${{ inputs.publish_release }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Show artifacts
+        run: find artifacts -type f | sed 's/^/  /'
+
+      - name: 从 CHANGELOG.md 生成本版发布说明
+        run: |
+          set -e
+          python3 - "${{ inputs.version }}" <<'PY' > release-notes.md
+          import re, sys
+          ver = sys.argv[1]
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          pattern = re.compile(r'^##\s+v' + re.escape(ver) + r'\b(.*?)(?=^##\s+v|^---|\Z)', re.S | re.M)
+          m = pattern.search(text)
+          body = m.group(1).strip() if m else ''
+          if not body:
+              body = "该版本暂无手写更新日志，请补充 `CHANGELOG.md`。"
+          footer = """
+
+          ---
+
+          ### 安装说明
+
+          - **Windows**：`*-windows-setup.exe` 安装版；`*-windows-portable.exe` 便携版（双击即用）
+          - **macOS**：未签名，首次右键 App →「打开」，或 `xattr -dr com.apple.quarantine /Applications/随记.app`
+          - **Linux**：AppImage 先 `chmod +x`；Ubuntu 24.04 若报沙箱错误用 `--no-sandbox`
+          - **Android**：debug 签名可直接安装（与完整版同包名，只能装一个）
+          - **iOS**：未签名 ipa，需 Sideloadly / AltStore 侧载
+
+          > 更新日志全文见仓库根目录 `CHANGELOG.md`。
+          """
+          print(body + footer)
+          PY
+          cat release-notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: 随记免费版 ${{ inputs.tag }}
+          body_path: release-notes.md
+          generate_release_notes: false
+          files: artifacts/**/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

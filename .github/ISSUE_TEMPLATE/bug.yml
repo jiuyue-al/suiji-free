@@ -1,0 +1,55 @@
+name: Bug 反馈
+description: 报告免费版的问题，帮助我们定位修复
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请尽量填写完整信息，缺少版本号与复现步骤的 Issue 很难定位。
+  - type: input
+    id: version
+    attributes:
+      label: 随记免费版版本
+      description: 设置 → 关于 里显示的版本号，例如 v1.0.0
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 设备与系统
+      options:
+        - Windows 10/11
+        - macOS（Apple 芯片）
+        - macOS（Intel）
+        - Linux
+        - Android
+        - iOS
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从打开软件开始，一步一步怎么操作会出问题
+      placeholder: |
+        1. 打开「我的文档」
+        2. 新建一篇大纲
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果 / 实际结果
+      placeholder: 期望…；实际…
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 截图或补充信息（可选）
+      description: 可直接把截图拖进输入框
+    validations:
+      required: false
