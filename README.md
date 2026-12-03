@@ -3,6 +3,14 @@
 [![Release](https://img.shields.io/github/v/release/jiuyue-al/suiji-free?label=release)](https://github.com/jiuyue-al/suiji-free/releases)
 [![License](https://img.shields.io/badge/license-freeware-blue)](LICENSE)
 
+<p align="center">
+  <b><a href="https://jiuyue-al.github.io/suiji-free/">下载安装</a></b> ·
+  <a href="https://github.com/jiuyue-al/suiji-free/releases">所有版本</a> ·
+  <a href="#-反馈">问题反馈</a> ·
+  <a href="#-交流群">交流群</a> ·
+  <a href="https://github.com/jiuyue-al/suiji">完整版（Pro）</a>
+</p>
+
 > **本地优先**的大纲笔记：大纲 × 思维导图 × 基础白板 × 页内便利贴。
 > 纯本地、零广告、零订阅、不登录，打开就能写。
 
@@ -15,6 +23,8 @@
 ---
 
 ## 📦 下载
+
+**👉 [打开下载页](https://jiuyue-al.github.io/suiji-free/)** — 自动识别你的系统，直接给出对应的安装包，不用在下面这张表里找。
 
 **当前版本 v1.0.0** · **[全部版本与历史包（Releases）](https://github.com/jiuyue-al/suiji-free/releases)**
 
@@ -98,6 +108,18 @@
 **手机端功能为什么比桌面端少？**
 文件导入导出、字体导入、本地离线语音模型依赖桌面端（Electron）能力，移动端暂不可用，
 数据保存在应用本地存储中。
+
+---
+
+## 💬 交流群
+
+安装失败、数据迁移、想加功能，都可以直接在群里说。最新安装包和更新通知也会同步到群。
+
+**QQ 群：1136295775**（随记｜开发售后）
+
+<p align="center">
+  <img src="docs/qq-group.png" width="300" alt="随记开发售后 QQ 群二维码，群号 1136295775">
+</p>
 
 ---
 

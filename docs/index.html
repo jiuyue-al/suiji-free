@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下载随记 · 免费版</title>
+<meta name="description" content="随记免费版下载：Windows / macOS / Linux / Android / iOS。本地优先的大纲笔记，纯本地、零广告、零订阅、不登录。">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root{
+    --ink:#0f172a; --ink-2:#475569; --ink-3:#8a94a6;
+    --bg:#fbfbfd; --card:#ffffff; --line:#e7e9ee; --line-2:#eef0f4;
+    --accent:#3b5bff; --accent-ink:#ffffff; --accent-soft:#eef1ff;
+    --radius:18px; --shadow:0 1px 2px rgba(15,23,42,.05), 0 8px 28px rgba(15,23,42,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#f2f4f8; --ink-2:#a8b1c2; --ink-3:#78829a;
+      --bg:#0b0c10; --card:#14161c; --line:#23262f; --line-2:#1b1e26;
+      --accent:#7d93ff; --accent-ink:#0b0c10; --accent-soft:#1a1f33;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{width:min(1040px, 100% - 40px); margin-inline:auto}
+  header{position:sticky; top:0; z-index:20; backdrop-filter:saturate(180%) blur(14px); background:color-mix(in srgb, var(--bg) 82%, transparent); border-bottom:1px solid var(--line-2)}
+  .nav{display:flex; align-items:center; gap:10px; height:62px}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:650; letter-spacing:.2px; text-decoration:none}
+  .brand img{width:26px; height:26px; border-radius:8px; box-shadow:0 1px 3px rgba(15,23,42,.12)}
+  .nav nav{margin-left:auto; display:flex; gap:4px; align-items:center; font-size:14.5px; color:var(--ink-2)}
+  .nav nav a{padding:7px 11px; border-radius:9px; text-decoration:none; white-space:nowrap}
+  .nav nav a:hover{background:var(--line-2); color:var(--ink)}
+  .ghost{border:1px solid var(--line); color:var(--ink); font-weight:550}
+
+  .hero{padding:74px 0 26px; text-align:center}
+  .eyebrow{display:inline-flex; gap:8px; align-items:center; font-size:13px; letter-spacing:.08em; color:var(--ink-3); text-transform:uppercase}
+  .eyebrow i{width:5px; height:5px; border-radius:50%; background:var(--accent); display:inline-block}
+  h1{font-size:clamp(34px, 6.2vw, 58px); line-height:1.1; letter-spacing:-.025em; margin:18px 0 0; font-weight:760}
+  .lede{font-size:clamp(15.5px, 2.2vw, 19px); color:var(--ink-2); margin:18px auto 0; max-width:33em}
+  .meta{margin-top:22px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; font-size:13px; color:var(--ink-2)}
+  .pill{padding:5px 11px; border-radius:999px; background:var(--card); border:1px solid var(--line); font-variant-numeric:tabular-nums}
+  .pill.version{color:var(--accent); border-color:color-mix(in srgb, var(--accent) 30%, transparent); background:var(--accent-soft)}
+
+  .cta{margin-top:34px; display:flex; flex-direction:column; align-items:center; gap:12px}
+  .detected{font-size:13.5px; color:var(--ink-3); min-height:20px}
+  .btn{display:inline-flex; align-items:center; gap:9px; padding:14px 26px; border-radius:14px; font-size:16px; font-weight:600; text-decoration:none; cursor:pointer; border:1px solid transparent; transition:transform .15s ease, box-shadow .15s ease, opacity .15s}
+  .btn-primary{background:var(--accent); color:var(--accent-ink); box-shadow:0 6px 20px color-mix(in srgb, var(--accent) 32%, transparent)}
+  .btn-primary:hover{transform:translateY(-1px); box-shadow:0 10px 26px color-mix(in srgb, var(--accent) 38%, transparent)}
+  .btn-secondary{background:var(--card); border-color:var(--line); color:var(--ink)}
+  .btn-secondary:hover{transform:translateY(-1px); box-shadow:var(--shadow)}
+  .btn[aria-disabled="true"]{opacity:.5; pointer-events:none}
+  .btn small{font-weight:500; opacity:.78; font-size:12.5px}
+
+  section.platforms{padding:56px 0 8px}
+  .sec-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:20px}
+  h2{font-size:20px; letter-spacing:-.01em; margin:0; font-weight:680}
+  .sec-head span{font-size:13.5px; color:var(--ink-3)}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(268px, 1fr)); gap:14px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px 18px 16px; display:flex; flex-direction:column; gap:12px; transition:border-color .15s, box-shadow .15s, transform .15s}
+  .card:hover{border-color:color-mix(in srgb, var(--accent) 26%, var(--line)); box-shadow:var(--shadow); transform:translateY(-1px)}
+  .card.rec{border-color:color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent)}
+  .card h3{margin:0; font-size:16px; font-weight:650; display:flex; align-items:center; gap:8px}
+  .tag{font-size:11px; font-weight:600; padding:2.5px 7px; border-radius:6px; background:var(--accent-soft); color:var(--accent); letter-spacing:.02em}
+  .card p{margin:0; font-size:13.5px; color:var(--ink-2)}
+  .files{margin-top:auto; display:flex; flex-direction:column; gap:8px}
+  .file{display:flex; align-items:center; gap:9px; padding:10px 12px; border-radius:11px; border:1px solid var(--line-2); background:var(--bg); text-decoration:none; font-size:14px; transition:background .12s, border-color .12s}
+  .file:hover{background:var(--accent-soft); border-color:color-mix(in srgb, var(--accent) 28%, var(--line))}
+  .file .nm{font-weight:560}
+  .file .sz{margin-left:auto; font-size:12.5px; color:var(--ink-3); font-variant-numeric:tabular-nums}
+  .file .ext{font-size:11px; font-weight:650; letter-spacing:.03em; color:var(--ink-3); border:1px solid var(--line); padding:1px 5px; border-radius:5px; text-transform:uppercase}
+  .file.pending{opacity:.62; pointer-events:none}
+
+  section.notes{padding:52px 0 20px}
+  .notes ol{margin:0; padding-left:0; list-style:none; display:grid; gap:10px}
+  .notes li{display:grid; grid-template-columns:22px 1fr; gap:12px; font-size:14px; color:var(--ink-2); background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px}
+  .notes li b{color:var(--ink); font-weight:620}
+  .notes .num{color:var(--accent); font-weight:650; font-variant-numeric:tabular-nums}
+  code{font:13px/1.4 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; background:var(--line-2); padding:1.5px 5px; border-radius:5px; word-break:break-all}
+
+  section.group{padding:52px 0 8px}
+  .group-inner{display:grid; grid-template-columns:1fr 300px; gap:34px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:30px 32px}
+  .group-inner h2{margin-bottom:8px}
+  .group-inner p{margin:0; color:var(--ink-2); font-size:14.5px; max-width:34em}
+  .group-id{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:18px; font-size:14px; color:var(--ink-3)}
+  .group-id b{font-size:18px; color:var(--ink); letter-spacing:.02em; font-variant-numeric:tabular-nums}
+  .copy{padding:7px 12px; font-size:13px; border-radius:9px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; font-weight:550}
+  .copy:hover{background:var(--accent-soft); border-color:color-mix(in srgb, var(--accent) 30%, var(--line))}
+  figure{margin:0; text-align:center}
+  figure img{width:100%; max-width:300px; height:auto; border-radius:14px; border:1px solid var(--line); background:#fff; display:block; margin-inline:auto}
+  figcaption{margin-top:9px; font-size:12.5px; color:var(--ink-3)}
+
+  footer{margin-top:40px; border-top:1px solid var(--line-2); padding:26px 0 40px; font-size:13.5px; color:var(--ink-3)}
+  footer .wrap{display:flex; gap:8px 18px; flex-wrap:wrap; align-items:center}
+  footer a{text-decoration:none}
+  footer a:hover{color:var(--ink)}
+  .dot{opacity:.45}
+  @media (max-width:640px){
+    .hero{padding:52px 0 18px}
+    .nav nav a.hide-sm{display:none}
+    .grid{grid-template-columns:1fr}
+    .btn{width:100%; justify-content:center}
+    .cta{align-items:stretch}
+    .detected{text-align:center}
+    .group-inner{grid-template-columns:1fr; padding:22px; gap:22px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="./"><img src="icon.png" alt="">随记 · 免费版</a>
+    <nav>
+      <a href="#download">下载</a>
+      <a class="hide-sm" href="#group">交流群</a>
+      <a class="hide-sm" href="https://github.com/jiuyue-al/suiji-free/releases">所有版本</a>
+      <a class="hide-sm" href="https://github.com/jiuyue-al/suiji-free/issues">反馈</a>
+      <a class="ghost" href="https://github.com/jiuyue-al/suiji-free">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <span class="eyebrow"><i></i>免费版 · 纯本地 · 零订阅</span>
+      <h1>随记 免费版</h1>
+      <p class="lede">大纲 × 思维导图 × 基础白板 × 页内便利贴。装好就能写，不登录、不联网也能用。</p>
+      <div class="meta">
+        <span class="pill version" id="verPill">正在读取版本…</span>
+        <span class="pill">基于完整版 v1.6.8 内核</span>
+        <span class="pill">五端同格式</span>
+      </div>
+
+      <div class="cta" id="download">
+        <a class="btn btn-primary" id="mainBtn" href="https://github.com/jiuyue-al/suiji-free/releases" aria-disabled="true">
+          正在检测你的系统…
+        </a>
+        <div class="detected" id="detected"></div>
+      </div>
+    </section>
+
+    <section class="platforms">
+      <div class="sec-head">
+        <h2>选择你的设备</h2>
+        <span>一个安装包对应一个平台，下载后直接安装，无需注册</span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="notes">
+      <div class="sec-head"><h2>装之前先看一眼</h2></div>
+      <ol>
+        <li><span class="num">01</span><div><b>macOS 未签名。</b>首次打开请右键 App →「打开」；或执行 <code>xattr -dr com.apple.quarantine /Applications/随记.app</code>。</div></li>
+        <li><span class="num">02</span><div><b>iOS 需要侧载。</b>未签名 ipa 不能直装，用 Sideloadly / AltStore 配个人 Apple ID 安装，7 天后需重签。</div></li>
+        <li><span class="num">03</span><div><b>和完整版只能装一个。</b>桌面端同包名，覆盖安装会保留本地数据；免费版与 Pro 版共用数据目录，日后升级不迁移。</div></li>
+        <li><span class="num">04</span><div><b>Linux。</b>AppImage 先 <code>chmod +x</code>；Ubuntu 24.04 若报沙箱错误，用 <code>--no-sandbox</code> 启动。</div></li>
+      </ol>
+    </section>
+
+    <section class="group" id="group">
+      <div class="group-inner">
+        <div>
+          <h2>装不上，或者想提需求？</h2>
+          <p>安装失败、数据迁移、想加功能，都可以直接在群里说。群里会同步最新安装包和更新通知，比翻 Releases 快一点。</p>
+          <div class="group-id">
+            <span>QQ 群 · 随记｜开发售后</span>
+            <b>1136295775</b>
+            <button class="copy" id="copyGroup" type="button">复制群号</button>
+          </div>
+        </div>
+        <figure>
+          <img src="qq-group.png" alt="随记｜开发售后 QQ 群二维码，群号 1136295775" width="602" height="784" loading="lazy">
+          <figcaption>手机 QQ 扫码加入</figcaption>
+        </figure>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>随记 · 免费版</span>
+    <span class="dot">·</span>
+    <a href="https://github.com/jiuyue-al/suiji-free/releases">版本更新</a>
+    <span class="dot">·</span>
+    <a href="https://github.com/jiuyue-al/suiji-free/issues">问题反馈</a>
+    <span class="dot">·</span>
+    <a href="#group">交流群 1136295775</a>
+    <span class="dot">·</span>
+    <a href="https://github.com/jiuyue-al/suiji">完整版（Pro）</a>
+    <span class="dot">·</span>
+    <span>安装包版权归作者九月所有</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var REPO = 'jiuyue-al/suiji-free';
+  var API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
+  var DL = 'https://github.com/' + REPO + '/releases/download/';
+
+  var PLATFORMS = [
+    { id:'windows', name:'Windows 10 / 11', desc:'x64 · 安装版写入开始菜单，便携版双击即用', files:[
+      { key:'winSetup', label:'安装版', name:'windows-setup.exe', ext:'EXE', pri:true },
+      { key:'winPortable', label:'便携版', name:'windows-portable.exe', ext:'EXE' }
+    ]},
+    { id:'mac-arm', name:'macOS · Apple 芯片', desc:'M1 – M4 · DMG，未签名', files:[
+      { key:'macArm', label:'下载 DMG', name:'macos-arm64.dmg', ext:'DMG' }
+    ]},
+    { id:'mac-intel', name:'macOS · Intel', desc:'x86_64 · DMG，未签名', files:[
+      { key:'macIntel', label:'下载 DMG', name:'macos-x64.dmg', ext:'DMG' }
+    ]},
+    { id:'linux', name:'Linux', desc:'x64 · AppImage 免安装，deb 走包管理器', files:[
+      { key:'linuxAppImage', label:'AppImage', name:'linux-x86_64.AppImage', ext:'APPIMAGE' },
+      { key:'linuxDeb', label:'Debian / Ubuntu', name:'linux-amd64.deb', ext:'DEB' }
+    ]},
+    { id:'android', name:'Android', desc:'8.0+ · debug 签名，可直装', files:[
+      { key:'android', label:'下载 APK', name:'android.apk', ext:'APK' }
+    ]},
+    { id:'ios', name:'iOS', desc:'14+ · 未签名 ipa，需侧载', files:[
+      { key:'ios', label:'下载 IPA', name:'ios-unsigned.ipa', ext:'IPA' }
+    ]}
+  ];
+
+  var state = { version:'', publishedAt:'', assets:{} };
+
+  function fmtSize(b) {
+    if (!b && b !== 0) return '';
+    var mb = b / 1048576;
+    return (mb >= 1 ? mb.toFixed(1) + ' MB' : (b / 1024).toFixed(0) + ' KB');
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fileName(f, v) { return 'suiji-free-' + (v || state.version || '1.0.0') + '-' + f.name; }
+
+  // 把 release 资产按文件名后缀归类
+  function mapAssets(assets) {
+    var map = {};
+    PLATFORMS.forEach(function (p) {
+      p.files.forEach(function (f) {
+        var hit = assets.filter(function (a) { return a.name.slice(-f.name.length) === f.name; })[0];
+        if (hit) map[f.key] = { url: hit.browser_download_url, size: hit.size };
+      });
+    });
+    return map;
+  }
+
+  function detect() {
+    var ua = navigator.userAgent;
+    var plat = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '').toLowerCase();
+    var arch = (navigator.userAgentData && navigator.userAgentData.architecture) || '';
+    var ios = /iphone|ipad|ipod/i.test(ua) || (/mac/.test(plat) && navigator.maxTouchPoints > 1);
+    if (ios) return 'ios';
+    if (/android/i.test(ua)) return 'android';
+    if (/win/.test(plat) || /windows/i.test(ua)) return 'windows';
+    if (/mac/.test(plat) || /mac os/i.test(ua)) return /arm/.test(arch) || !/intel|x86/.test(arch) ? 'mac-arm' : 'mac-intel';
+    if (/linux|x11|cros/.test(plat) || /linux/i.test(ua)) return 'linux';
+    return 'windows';
+  }
+
+  var CTA = {
+    windows:  { id:'winSetup',   text:'下载 Windows 安装版', sub:'便携版在下方' },
+    'mac-arm':{ id:'macArm',     text:'下载 macOS 版（Apple 芯片）', sub:'Intel 机型请选下方 DMG' },
+    'mac-intel':{ id:'macIntel', text:'下载 macOS 版（Intel）', sub:'' },
+    linux:    { id:'linuxAppImage', text:'下载 AppImage', sub:'deb 在下方' },
+    android:  { id:'android',    text:'下载 Android APK', sub:'' },
+    ios:      { id:'ios',        text:'下载 iOS IPA', sub:'未签名，需侧载' }
+  };
+  var DETECT_LABEL = {
+    windows:'已识别：Windows · 推荐安装版',
+    'mac-arm':'已识别：macOS · Apple 芯片',
+    'mac-intel':'已识别：macOS · Intel',
+    linux:'已识别：Linux',
+    android:'已识别：Android',
+    ios:'已识别：iOS'
+  };
+
+  function render() {
+    var v = state.version;
+    var pending = !v || !Object.keys(state.assets).length;
+
+    document.getElementById('verPill').textContent = v
+      ? 'v' + v + (state.publishedAt ? ' · ' + fmtDate(state.publishedAt) : '')
+      : '首个版本构建中';
+
+    // 平台卡片
+    var grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    PLATFORMS.forEach(function (p) {
+      var card = document.createElement('div');
+      card.className = 'card';
+      var files = p.files.map(function (f) {
+        var a = state.assets[f.key];
+        var href = a ? a.url : (v ? DL + 'v' + v + '/' + fileName(f, v) : '');
+        var cls = 'file' + (a || v ? '' : ' pending');
+        return '<a class="' + cls + '" ' + (href ? 'href="' + href + '"' : '') + '>' +
+          '<span class="ext">' + f.ext + '</span>' +
+          '<span class="nm">' + f.label + '</span>' +
+          '<span class="sz">' + (a ? fmtSize(a.size) : '待发布') + '</span></a>';
+      }).join('');
+      card.innerHTML = '<h3>' + p.name + '</h3><p>' + p.desc + '</p><div class="files">' + files + '</div>';
+      grid.appendChild(card);
+    });
+
+    // 主按钮
+    var key = detect();
+    var cta = CTA[key];
+    var mainBtn = document.getElementById('mainBtn');
+    var target = state.assets[cta.id];
+    if (pending) {
+      mainBtn.setAttribute('aria-disabled', 'true');
+      mainBtn.textContent = '首个版本正在构建';
+      mainBtn.href = 'https://github.com/' + REPO + '/actions';
+      document.getElementById('detected').innerHTML =
+        '安装包还没有发布 · <a href="https://github.com/' + REPO + '/releases">到 Releases 查看</a>';
+    } else {
+      mainBtn.removeAttribute('aria-disabled');
+      mainBtn.innerHTML = cta.text + (target ? ' <small>' + fmtSize(target.size) + '</small>' : '');
+      mainBtn.href = target ? target.url : DL + 'v' + v + '/' + fileName(
+        PLATFORMS.filter(function (p) { return p.files.some(function (f) { return f.key === cta.id; }); })[0]
+          .files.filter(function (f) { return f.key === cta.id; })[0], v);
+      document.getElementById('detected').textContent = DETECT_LABEL[key] + (cta.sub ? ' · ' + cta.sub : '');
+    }
+
+    // 高亮推荐卡片
+    var idx = PLATFORMS.findIndex(function (p) { return p.id === key; });
+    if (idx > -1 && grid.children[idx]) grid.children[idx].classList.add('rec');
+  }
+
+  function boot() {
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem('suiji:latest') || 'null'); } catch (e) {}
+    if (cached && cached.at && Date.now() - cached.at < 6e5) {
+      state.version = cached.version; state.publishedAt = cached.publishedAt; state.assets = cached.assets || {};
+      render();
+    }
+    fetch(API, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (rel) {
+        var assets = mapAssets(rel.assets || []);
+        state.version = String(rel.tag_name || '').replace(/^v/, '');
+        state.publishedAt = rel.published_at;
+        state.assets = assets;
+        try {
+          localStorage.setItem('suiji:latest', JSON.stringify({ at: Date.now(), version: state.version, publishedAt: state.publishedAt, assets: assets }));
+        } catch (e) {}
+        render();
+      })
+      .catch(function () { if (!cached) render(); });
+  }
+
+  render();
+  boot();
+
+  var copyBtn = document.getElementById('copyGroup');
+  if (copyBtn) copyBtn.addEventListener('click', function () {
+    var num = '1136295775';
+    var done = function () {
+      copyBtn.textContent = '已复制';
+      setTimeout(function () { copyBtn.textContent = '复制群号'; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(num).then(done, done);
+    } else { done(); }
+  });
+})();
+</script>
+</body>
+</html>
