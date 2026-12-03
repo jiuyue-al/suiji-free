@@ -7,6 +7,10 @@
 <meta name="description" content="随记免费版下载：Windows / macOS / Linux / Android / iOS。本地优先的大纲笔记，纯本地、零广告、零订阅、不登录。">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="下载随记 · 免费版">
+<meta property="og:description" content="Windows / macOS / Linux / Android / iOS 五端安装包，自动识别你的系统。本地优先的大纲笔记，纯本地、零广告、零订阅。">
+<meta property="og:url" content="https://jiuyue-al.github.io/suiji-free/">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
@@ -79,6 +83,7 @@
   .file .sz{margin-left:auto; font-size:12.5px; color:var(--ink-3); font-variant-numeric:tabular-nums}
   .file .ext{font-size:11px; font-weight:650; letter-spacing:.03em; color:var(--ink-3); border:1px solid var(--line); padding:1px 5px; border-radius:5px; text-transform:uppercase}
   .file.pending{opacity:.62; pointer-events:none}
+  .file.muted{opacity:.78}
 
   section.notes{padding:52px 0 20px}
   .notes ol{margin:0; padding-left:0; list-style:none; display:grid; gap:10px}
@@ -112,6 +117,7 @@
     .cta{align-items:stretch}
     .detected{text-align:center}
     .group-inner{grid-template-columns:1fr; padding:22px; gap:22px}
+    figure img{max-width:240px}
   }
 </style>
 </head>
@@ -179,7 +185,7 @@
           </div>
         </div>
         <figure>
-          <img src="qq-group.png" alt="随记｜开发售后 QQ 群二维码，群号 1136295775" width="602" height="784" loading="lazy">
+          <img src="qq-group.png" alt="随记｜开发售后 QQ 群二维码，群号 1136295775" width="602" height="784">
           <figcaption>手机 QQ 扫码加入</figcaption>
         </figure>
       </div>
@@ -207,7 +213,6 @@
 (function () {
   var REPO = 'jiuyue-al/suiji-free';
   var API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
-  var DL = 'https://github.com/' + REPO + '/releases/download/';
 
   var PLATFORMS = [
     { id:'windows', name:'Windows 10 / 11', desc:'x64 · 安装版写入开始菜单，便携版双击即用', files:[
@@ -215,10 +220,10 @@
       { key:'winPortable', label:'便携版', name:'windows-portable.exe', ext:'EXE' }
     ]},
     { id:'mac-arm', name:'macOS · Apple 芯片', desc:'M1 – M4 · DMG，未签名', files:[
-      { key:'macArm', label:'下载 DMG', name:'macos-arm64.dmg', ext:'DMG' }
+      { key:'macArm', label:'Apple 芯片', name:'macos-arm64.dmg', ext:'DMG' }
     ]},
     { id:'mac-intel', name:'macOS · Intel', desc:'x86_64 · DMG，未签名', files:[
-      { key:'macIntel', label:'下载 DMG', name:'macos-x64.dmg', ext:'DMG' }
+      { key:'macIntel', label:'Intel 芯片', name:'macos-x64.dmg', ext:'DMG' }
     ]},
     { id:'linux', name:'Linux', desc:'x64 · AppImage 免安装，deb 走包管理器', files:[
       { key:'linuxAppImage', label:'AppImage', name:'linux-x86_64.AppImage', ext:'APPIMAGE' },
@@ -228,7 +233,7 @@
       { key:'android', label:'下载 APK', name:'android.apk', ext:'APK' }
     ]},
     { id:'ios', name:'iOS', desc:'14+ · 未签名 ipa，需侧载', files:[
-      { key:'ios', label:'下载 IPA', name:'ios-unsigned.ipa', ext:'IPA' }
+      { key:'ios', label:'iOS 安装包', name:'ios-unsigned.ipa', ext:'IPA' }
     ]}
   ];
 
@@ -245,8 +250,6 @@
     if (isNaN(d)) return '';
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  function fileName(f, v) { return 'suiji-free-' + (v || state.version || '1.0.0') + '-' + f.name; }
-
   // 把 release 资产按文件名后缀归类
   function mapAssets(assets) {
     var map = {};
@@ -295,7 +298,7 @@
 
     document.getElementById('verPill').textContent = v
       ? 'v' + v + (state.publishedAt ? ' · ' + fmtDate(state.publishedAt) : '')
-      : '首个版本构建中';
+      : '安装包即将发布';
 
     // 平台卡片
     var grid = document.getElementById('grid');
@@ -305,12 +308,13 @@
       card.className = 'card';
       var files = p.files.map(function (f) {
         var a = state.assets[f.key];
-        var href = a ? a.url : (v ? DL + 'v' + v + '/' + fileName(f, v) : '');
-        var cls = 'file' + (a || v ? '' : ' pending');
+        var href = a ? a.url : (v ? 'https://github.com/' + REPO + '/releases/tag/v' + v : '');
+        var cls = 'file' + (href ? '' : ' pending') + (a ? '' : ' muted');
+        var sz = a ? fmtSize(a.size) : (v ? '见 Releases' : '待发布');
         return '<a class="' + cls + '" ' + (href ? 'href="' + href + '"' : '') + '>' +
           '<span class="ext">' + f.ext + '</span>' +
           '<span class="nm">' + f.label + '</span>' +
-          '<span class="sz">' + (a ? fmtSize(a.size) : '待发布') + '</span></a>';
+          '<span class="sz">' + sz + '</span></a>';
       }).join('');
       card.innerHTML = '<h3>' + p.name + '</h3><p>' + p.desc + '</p><div class="files">' + files + '</div>';
       grid.appendChild(card);
@@ -323,16 +327,14 @@
     var target = state.assets[cta.id];
     if (pending) {
       mainBtn.setAttribute('aria-disabled', 'true');
-      mainBtn.textContent = '首个版本正在构建';
-      mainBtn.href = 'https://github.com/' + REPO + '/actions';
+      mainBtn.textContent = '安装包即将发布';
+      mainBtn.href = 'https://github.com/' + REPO + '/releases';
       document.getElementById('detected').innerHTML =
-        '安装包还没有发布 · <a href="https://github.com/' + REPO + '/releases">到 Releases 查看</a>';
+        '还没有已发布的安装包 · <a href="https://github.com/' + REPO + '/releases">到 Releases 查看</a>';
     } else {
       mainBtn.removeAttribute('aria-disabled');
       mainBtn.innerHTML = cta.text + (target ? ' <small>' + fmtSize(target.size) + '</small>' : '');
-      mainBtn.href = target ? target.url : DL + 'v' + v + '/' + fileName(
-        PLATFORMS.filter(function (p) { return p.files.some(function (f) { return f.key === cta.id; }); })[0]
-          .files.filter(function (f) { return f.key === cta.id; })[0], v);
+      mainBtn.href = target ? target.url : 'https://github.com/' + REPO + '/releases/tag/v' + v;
       document.getElementById('detected').textContent = DETECT_LABEL[key] + (cta.sub ? ' · ' + cta.sub : '');
     }
 
